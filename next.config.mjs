@@ -4,7 +4,7 @@ const nextConfig = {
   // (or any static host) as plain HTML/CSS/JS with zero server required.
   // If you deploy on Hostinger's Node.js hosting instead, you can delete the
   // "output: export" line and run `next start`.
-  output: "export",
+  // output: "export",
   images: {
     unoptimized: true, // required for static export — Next's image optimizer needs a server
   },
