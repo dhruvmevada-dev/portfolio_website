@@ -1,0 +1,75 @@
+# Dhruv Mevada — Portfolio
+
+Personal portfolio site for Dhruv Mevada, Flutter & Unity Developer. Built with Next.js 14 (App Router), TypeScript, and Tailwind CSS, statically exported so it can be hosted anywhere — including plain Hostinger shared hosting — with no Node.js server required.
+
+## Tech stack
+
+- Next.js 14 (App Router, static export)
+- TypeScript
+- Tailwind CSS
+- next/font (Space Grotesk, Inter, JetBrains Mono) — self-hosted at build time, no runtime Google Fonts requests
+- Built-in SEO: per-page metadata, Open Graph/Twitter cards, `sitemap.xml`, `robots.txt`, JSON-LD `Person` structured data
+
+## Project structure
+
+```
+app/
+  layout.tsx      → root layout, fonts, all SEO metadata + JSON-LD
+  page.tsx         → assembles the page from components
+  sitemap.ts        → generates sitemap.xml
+  robots.ts         → generates robots.txt
+  globals.css        → Tailwind + design tokens
+components/         → one component per section (Hero, About, Skills, Projects, ...)
+data/portfolio.ts     → all your content lives here — edit this file to update the site
+public/                → static assets (add your images here)
+```
+
+## 1. Before you build
+
+Open `data/portfolio.ts` and `app/layout.tsx`:
+
+- Set `site.siteUrl` in `data/portfolio.ts` to your real domain (e.g. `https://dhruvmevada.dev`) — this drives canonical URLs, the sitemap, and Open Graph tags.
+- Add real project links: fill in `githubUrl` / `link` per project where you have them.
+- Add a real Open Graph image at `public/og-image.png` (1200×630px) and a `public/favicon.ico`. Placeholders are not included — without them the browser tab icon and social-share preview will be blank.
+- Add project screenshots to `public/` and reference them in `components/Projects.tsx` if you want images instead of the current text-only cards.
+
+## 2. Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Visit `http://localhost:3000`.
+
+## 3. Build for production
+
+```bash
+npm run build
+```
+
+This produces a fully static site in the `out/` folder (plain HTML/CSS/JS, no server needed) because `next.config.mjs` sets `output: "export"`.
+
+## 4. Deploy to Hostinger
+
+**Shared hosting (most common — static files only):**
+
+1. Run `npm run build` on your machine.
+2. Zip the contents of the `out/` folder (not the folder itself — the files inside it).
+3. In hPanel → **Websites → your domain → File Manager**, open `public_html`, delete the default files, and upload/extract your zip there so `index.html` sits directly inside `public_html`.
+4. Point your domain's nameservers/DNS to Hostinger if you haven't already (hPanel walks you through this when you add the domain).
+5. Visit your domain — it should load immediately, no build step needed on the server.
+
+**Hostinger Node.js / VPS hosting (optional, if you want SSR later):**
+
+1. Remove `output: "export"` from `next.config.mjs`.
+2. Push the repo (or upload it) to your Node.js hosting environment.
+3. Set the start command to `npm run build && npm run start` and the app port to whatever Hostinger's Node panel expects (commonly read from `process.env.PORT`).
+
+## 5. Custom domain + HTTPS
+
+Hostinger issues a free SSL certificate automatically for domains pointed at it — enable it under **hPanel → SSL** once the domain is connected. No code changes needed.
+
+## Editing content later
+
+Everything text-based (name, bio, projects, experience, testimonials, education, skills, socials) lives in `data/portfolio.ts`. Change the data there and re-run `npm run build` — you don't need to touch any component file for content updates.
