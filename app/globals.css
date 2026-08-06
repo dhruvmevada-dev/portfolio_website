@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Color system — strict 70 / 20 / 10:
+  70% paper (#F5F6F3)  → dominant surface on light sections + body copy areas
+  20% ink   (#10131A)  → secondary surface, used as full-bleed dark bands for rhythm
+                          (Hero strip, Skills, Achievements, Testimonials, Contact)
+  10% flutter (#2F6FED) → the one accent color: CTAs, links, active states, highlights
+  unity orange is NOT part of the 10% budget on purpose — it appears only twice,
+  as a single spotlight highlight, so it reads as a deliberate flag, not a second accent.
+*/
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -18,6 +28,48 @@
   }
 }
 
+@keyframes grid-pan {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 64px 64px;
+  }
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-grid-pan {
+  animation: grid-pan 6s linear infinite;
+}
+
+.animate-blink {
+  animation: blink 1.1s step-end infinite;
+}
+
+.animate-float {
+  animation: float-y 5s ease-in-out infinite;
+}
+
+
 @layer components {
   .section {
     @apply mx-auto max-w-content px-6 py-20 sm:px-8 md:py-28;
@@ -32,12 +84,25 @@
     @apply text-flutter;
   }
 
+  .eyebrow-invert {
+    @apply font-mono text-xs uppercase tracking-[0.2em] text-paper/50;
+  }
+
+  .eyebrow-invert::before {
+    content: "// ";
+    @apply text-flutter;
+  }
+
   .h2 {
     @apply font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl;
   }
 
   .card {
     @apply relative border border-line bg-white/60;
+  }
+
+  .card-invert {
+    @apply relative border border-white/15 bg-white/[0.04];
   }
 
   /* Viewport-style corner brackets — a nod to the Unity scene view / code editor gutter */
@@ -77,6 +142,10 @@
 
   .tag {
     @apply inline-flex items-center border border-line bg-panel px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-muted;
+  }
+
+  .tag-invert {
+    @apply inline-flex items-center border border-white/15 bg-white/[0.06] px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-paper/70;
   }
 
   .btn-primary {

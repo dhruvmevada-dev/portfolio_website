@@ -1,4 +1,5 @@
 import { site } from "@/data/portfolio";
+import ScrollProgress from "./ScrollProgress";
 
 const links = [
   { href: "#about", label: "About" },
@@ -22,7 +23,7 @@ export default function Header() {
             <a
               key={link.href}
               href={link.href}
-              className="font-mono text-xs uppercase tracking-wide text-muted transition-colors hover:text-ink"
+              className="relative font-mono text-xs uppercase tracking-wide text-muted transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[1.5px] after:w-0 after:bg-flutter after:transition-[width] after:duration-300 hover:text-ink hover:after:w-full"
             >
               {link.label}
             </a>
@@ -48,6 +49,7 @@ export default function Header() {
           </div>
         </details>
       </div>
+      <ScrollProgress />
     </header>
   );
 }
