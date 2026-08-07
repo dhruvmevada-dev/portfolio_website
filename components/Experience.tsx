@@ -1,12 +1,13 @@
 import { experience } from "@/data/portfolio";
 import Reveal from "./Reveal";
+import Prompt from "./Prompt";
 
 export default function Experience() {
   return (
     <section id="experience" className="border-b border-line">
       <div className="section">
         <Reveal>
-          <p className="eyebrow mb-4">Experience</p>
+          <Prompt label="Experience" className="mb-4" />
           <h2 className="h2 mb-10">Where I&apos;ve worked</h2>
         </Reveal>
         <div className="space-y-10">
@@ -26,7 +27,7 @@ export default function Experience() {
               <ul className="space-y-3">
                 {job.points.map((point, pi) => (
                   <Reveal key={point} as="li" delay={pi * 60} className="flex gap-3 text-sm leading-relaxed text-muted">
-                    <span className="mt-2 h-1 w-1 shrink-0 bg-flutter" />
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-flutter" />
                     {point}
                   </Reveal>
                 ))}

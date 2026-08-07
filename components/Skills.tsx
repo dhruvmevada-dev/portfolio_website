@@ -1,21 +1,22 @@
 import { skillCategories } from "@/data/portfolio";
 import Reveal from "./Reveal";
+import Prompt from "./Prompt";
+import PatternBg from "./PatternBg";
 
 export default function Skills() {
   return (
-    <section id="skills" className="border-b border-line bg-ink text-paper">
-      <div className="section">
+    <section id="skills" className="relative overflow-hidden border-b border-line bg-ink text-paper">
+      <PatternBg opacity={0.05} />
+      <div className="section relative">
         <Reveal>
-          <p className="eyebrow-invert mb-4">Skills</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-paper sm:text-4xl mb-10">
-            What I work with
-          </h2>
+          <Prompt label="Skills" invert className="mb-4" />
+          <h2 className="h2-invert mb-10">What I work with</h2>
         </Reveal>
         <div className="grid gap-8 sm:grid-cols-2">
           {skillCategories.map((cat, ci) => (
             <Reveal key={cat.category} delay={ci * 120} direction={ci % 2 === 0 ? "left" : "right"}>
               <div className="card-invert p-6">
-                <h3 className="font-mono text-xs uppercase tracking-wide text-paper/50">
+                <h3 className="font-mono text-xs uppercase tracking-wide text-paper/45">
                   {cat.category}
                 </h3>
                 <div className="mt-4 flex flex-wrap gap-2">

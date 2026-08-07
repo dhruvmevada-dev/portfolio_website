@@ -1,12 +1,13 @@
 import { site } from "@/data/portfolio";
 import Reveal from "./Reveal";
+import Prompt from "./Prompt";
 
 export default function About() {
   return (
     <section id="about" className="border-b border-line">
       <div className="section grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:gap-16">
         <Reveal direction="left">
-          <p className="eyebrow mb-4">About</p>
+          <Prompt label="About" className="mb-4" />
           <h2 className="h2">{site.aboutHeading}</h2>
         </Reveal>
         <Reveal direction="right" delay={100}>

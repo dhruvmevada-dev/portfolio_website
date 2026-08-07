@@ -1,24 +1,25 @@
 import { site, socials } from "@/data/portfolio";
 import Reveal from "./Reveal";
+import Prompt from "./Prompt";
+import PatternBg from "./PatternBg";
 
 export default function Contact() {
   return (
     <section id="contact" className="relative overflow-hidden bg-ink text-paper">
-      <div className="absolute inset-0 bg-blueprint bg-grid animate-grid-pan opacity-[0.06]" />
+      <PatternBg opacity={0.05} />
+      <div className="absolute inset-0 bg-blueprint-dark bg-grid animate-grid-pan opacity-50" />
       <div className="section relative text-center">
         <Reveal>
-          <p className="eyebrow-invert mb-4 justify-center">Contact</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-paper sm:text-4xl">
-            Let&apos;s build something.
-          </h2>
+          <Prompt label="Contact" invert className="mb-4 justify-center" />
+          <h2 className="h2-invert">Let&apos;s build something.</h2>
           <p className="mx-auto mt-4 max-w-md text-base text-paper/60">
             Open to Flutter and Unity roles, freelance projects, and collaborations.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <a href={`mailto:${site.email}`} className="inline-flex items-center gap-2 bg-flutter px-5 py-3 font-mono text-sm text-white transition-colors hover:bg-flutter/85">
+            <a href={`mailto:${site.email}`} className="btn-primary">
               {site.email}
             </a>
-            <a href="tel:+919722562950" className="inline-flex items-center gap-2 border border-white/25 px-5 py-3 font-mono text-sm text-paper transition-colors hover:border-flutter hover:text-flutter">
+            <a href="tel:+919722562950" className="btn-secondary-invert">
               {site.phone}
             </a>
           </div>

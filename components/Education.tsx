@@ -1,12 +1,13 @@
 import { education } from "@/data/portfolio";
 import Reveal from "./Reveal";
+import Prompt from "./Prompt";
 
 export default function Education() {
   return (
     <section id="education" className="border-b border-line">
       <div className="section">
         <Reveal>
-          <p className="eyebrow mb-4">Education</p>
+          <Prompt label="Education" className="mb-4" />
           <h2 className="h2 mb-10">Academic background</h2>
         </Reveal>
         <div className="grid gap-6 sm:grid-cols-2">

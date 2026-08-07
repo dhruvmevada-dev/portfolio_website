@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 /*
-  Color system — strict 70 / 20 / 10:
-  70% paper (#F5F6F3)  → dominant surface on light sections + body copy areas
-  20% ink   (#10131A)  → secondary surface, used as full-bleed dark bands for rhythm
-                          (Hero strip, Skills, Achievements, Testimonials, Contact)
-  10% flutter (#2F6FED) → the one accent color: CTAs, links, active states, highlights
-  unity orange is NOT part of the 10% budget on purpose — it appears only twice,
-  as a single spotlight highlight, so it reads as a deliberate flag, not a second accent.
+  Color system — 70 / 20 / 10:
+  70% paper (#F6F7F4)   → dominant light surface — About, Projects, Experience, Education
+  20% ink   (#10131C)   → full-bleed dark bands for rhythm — Hero, Skills, Achievements,
+                           Testimonials, Contact
+  10% flutter (#2F6FED) → the one accent — CTAs, links, highlights, active states
+  unity amber appears once (the achievement spotlight) and on Unity-tagged project tags —
+  a deliberate flag, never a competing accent.
 */
 
 @layer base {
@@ -53,12 +53,12 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-8px);
   }
 }
 
 .animate-grid-pan {
-  animation: grid-pan 6s linear infinite;
+  animation: grid-pan 8s linear infinite;
 }
 
 .animate-blink {
@@ -66,9 +66,8 @@
 }
 
 .animate-float {
-  animation: float-y 5s ease-in-out infinite;
+  animation: float-y 6s ease-in-out infinite;
 }
-
 
 @layer components {
   .section {
@@ -79,30 +78,24 @@
     @apply font-mono text-xs uppercase tracking-[0.2em] text-muted;
   }
 
-  .eyebrow::before {
-    content: "// ";
-    @apply text-flutter;
-  }
-
   .eyebrow-invert {
-    @apply font-mono text-xs uppercase tracking-[0.2em] text-paper/50;
-  }
-
-  .eyebrow-invert::before {
-    content: "// ";
-    @apply text-flutter;
+    @apply font-mono text-xs uppercase tracking-[0.2em] text-paper/45;
   }
 
   .h2 {
     @apply font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl;
   }
 
+  .h2-invert {
+    @apply font-display text-3xl font-semibold tracking-tight text-paper sm:text-4xl;
+  }
+
   .card {
-    @apply relative border border-line bg-white/60;
+    @apply relative rounded-xl2 border border-line bg-white/70 shadow-soft backdrop-blur-sm;
   }
 
   .card-invert {
-    @apply relative border border-white/15 bg-white/[0.04];
+    @apply relative rounded-xl2 border border-white/[0.12] bg-white/[0.045] backdrop-blur-sm;
   }
 
   /* Viewport-style corner brackets — a nod to the Unity scene view / code editor gutter */
@@ -116,7 +109,7 @@
     width: 14px;
     height: 14px;
     border-color: currentColor;
-    opacity: 0.55;
+    opacity: 0.5;
     transition: opacity 0.2s ease, transform 0.2s ease;
   }
   .brackets::before {
@@ -124,12 +117,14 @@
     left: -1px;
     border-top: 2px solid;
     border-left: 2px solid;
+    border-top-left-radius: 4px;
   }
   .brackets::after {
     bottom: -1px;
     right: -1px;
     border-bottom: 2px solid;
     border-right: 2px solid;
+    border-bottom-right-radius: 4px;
   }
   .brackets:hover::before {
     transform: translate(-3px, -3px);
@@ -141,19 +136,23 @@
   }
 
   .tag {
-    @apply inline-flex items-center border border-line bg-panel px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-muted;
+    @apply inline-flex items-center rounded-full border border-line bg-panel px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-muted;
   }
 
   .tag-invert {
-    @apply inline-flex items-center border border-white/15 bg-white/[0.06] px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-paper/70;
+    @apply inline-flex items-center rounded-full border border-white/[0.12] bg-white/[0.06] px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-paper/70;
   }
 
   .btn-primary {
-    @apply inline-flex items-center gap-2 bg-ink px-5 py-3 font-mono text-sm text-paper transition-colors hover:bg-flutter;
+    @apply inline-flex items-center gap-2 rounded-lg bg-flutter px-5 py-3 font-mono text-sm text-white shadow-glow transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-lg;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-2 border border-ink px-5 py-3 font-mono text-sm text-ink transition-colors hover:border-flutter hover:text-flutter;
+    @apply inline-flex items-center gap-2 rounded-lg border border-line px-5 py-3 font-mono text-sm text-ink transition-colors hover:border-flutter hover:text-flutter;
+  }
+
+  .btn-secondary-invert {
+    @apply inline-flex items-center gap-2 rounded-lg border border-white/[0.20] px-5 py-3 font-mono text-sm text-paper transition-colors hover:border-flutter hover:text-flutter;
   }
 }
 

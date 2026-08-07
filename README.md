@@ -30,8 +30,20 @@ Open `data/portfolio.ts` and `app/layout.tsx`:
 
 - Set `site.siteUrl` in `data/portfolio.ts` to your real domain (e.g. `https://dhruvmevada.dev`) — this drives canonical URLs, the sitemap, and Open Graph tags.
 - Add real project links: fill in `githubUrl` / `link` per project where you have them.
-- Add a real Open Graph image at `public/og-image.png` (1200×630px) and a `public/favicon.ico`. Placeholders are not included — without them the browser tab icon and social-share preview will be blank.
-- Add project screenshots to `public/` and reference them in `components/Projects.tsx` if you want images instead of the current text-only cards.
+
+### Placeholder media — swap these before going live
+
+Everything below is a generated placeholder so the layout has real visual weight from day one. Replace each with your own asset at the same path/filename (or update the reference in the listed component) and rebuild:
+
+| Placeholder | Used in | Replace with |
+|---|---|---|
+| `public/videos/hero-bg.mp4` (+ `public/images/hero-bg-poster.jpg`) | `components/Hero.tsx` — background video overlay behind your name | A short (5–10s), muted, looping clip of you coding / your apps in action. Keep it under a few MB — it autoplays. |
+| `public/images/avatar-placeholder.svg` | `components/Hero.tsx` — layered foreground portrait | A real photo of you (PNG/JPG), ideally transparent-background or a clean crop |
+| `public/images/project-flutter-placeholder.png` / `project-unity-placeholder.png` | `components/Projects.tsx` — one shared thumbnail per project category | Real per-project screenshots — swap the two shared images for a `screenshot` field per project in `data/portfolio.ts` if you want unique art per project |
+| `public/images/pattern-circuit.svg` | `components/PatternBg.tsx` — tiled background texture on Skills/Achievements/Testimonials | Optional — keep, tweak the SVG, or delete `<PatternBg />` from a section to remove it |
+| `public/og-image.png` | Social share preview (`app/layout.tsx`) | A real 1200×630 preview card |
+| `public/favicon.ico` | Browser tab icon | Your own favicon |
+
 
 ## 2. Run locally
 

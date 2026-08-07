@@ -38,11 +38,7 @@ export default function Header() {
           </summary>
           <div className="absolute inset-x-0 top-full flex flex-col gap-4 border-b border-line bg-paper px-6 py-6">
             {links.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="font-mono text-sm uppercase tracking-wide text-ink"
-              >
+              <a key={link.href} href={link.href} className="font-mono text-sm uppercase tracking-wide text-ink">
                 {link.label}
               </a>
             ))}
