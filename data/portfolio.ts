@@ -48,17 +48,28 @@ export const skillCategories = [
   },
 ];
 
+export type ProjectCategory = "Unity" | "Flutter";
+
 export type Project = {
+  /** Used in the URL: /projects/<slug>. Do not change it once the site is live. */
+  slug: string;
   title: string;
   description: string;
-  category: "Unity" | "Flutter";
+  category: ProjectCategory;
   githubUrl: string;
   link: string;
   techStack: string[];
+  /** Optional. Paths under public/, best one first, e.g. "/projects/smart-bunny/shot-1.png". */
+  screenshots?: string[];
+  /** Optional. What you did on it, e.g. "Solo developer". */
+  myRole?: string;
+  /** Optional. Two or three things you built. */
+  highlights?: string[];
 };
 
 export const projects: Project[] = [
   {
+    slug: "battleground-car",
     title: "BattleGround Car",
     description:
       "Adventurous open-world game with different cars and maps, featuring a full player controller and minimap.",
@@ -68,6 +79,7 @@ export const projects: Project[] = [
     techStack: ["Unity", "C#"],
   },
   {
+    slug: "smart-bunny",
     title: "Smart Bunny",
     description:
       "Kids learning game app with interactive UI and animations, packed with mini games that teach numbers and alphabets.",
@@ -77,6 +89,7 @@ export const projects: Project[] = [
     techStack: ["Unity", "C#"],
   },
   {
+    slug: "pre-built-games-suite",
     title: "Pre-built Games Suite",
     description:
       "Managed and shipped pre-built games including Cannon Colors, RotoMath, ColorTile Jump, and Puck Fight.",
@@ -86,6 +99,7 @@ export const projects: Project[] = [
     techStack: ["Unity", "C#"],
   },
   {
+    slug: "relaxiz",
     title: "RelaXiZ",
     description: "An app that says it's ok to be you — a calm space for mental wellness.",
     category: "Flutter",
@@ -94,6 +108,7 @@ export const projects: Project[] = [
     techStack: ["Flutter", "Dart"],
   },
   {
+    slug: "my-system",
     title: "My System",
     description: "A system for tracking daily quests and habits.",
     category: "Flutter",
@@ -102,6 +117,7 @@ export const projects: Project[] = [
     techStack: ["Flutter", "Dart"],
   },
   {
+    slug: "my-diary-your-voice",
     title: "My Diary & Your Voice",
     description: "A personal app for expressing yourself through writing and voice.",
     category: "Flutter",
@@ -110,6 +126,7 @@ export const projects: Project[] = [
     techStack: ["Flutter", "Dart"],
   },
   {
+    slug: "knotly-portfolio-app",
     title: "Knotly & Portfolio App",
     description: "An app for building marriage biodata and resumes/portfolios.",
     category: "Flutter",
@@ -118,6 +135,7 @@ export const projects: Project[] = [
     techStack: ["Flutter", "Dart"],
   },
   {
+    slug: "strangers-stories",
     title: "Strangers Stories",
     description: "Read or post unheard stories from strangers.",
     category: "Flutter",
@@ -126,6 +144,7 @@ export const projects: Project[] = [
     techStack: ["Flutter", "Dart"],
   },
   {
+    slug: "unsent-messages",
     title: "Unsent Messages",
     description: "A personal space to say what's inside — messages you never sent.",
     category: "Flutter",
@@ -134,6 +153,7 @@ export const projects: Project[] = [
     techStack: ["Flutter", "Dart"],
   },
   {
+    slug: "woman-space",
     title: "Woman Space",
     description: "A place to learn about the menstrual phase and women's wellness.",
     category: "Flutter",
@@ -170,6 +190,7 @@ export const achievements = [
 export const experience = [
   {
     organization: "Yogi Technolabs Private Limited",
+    shortName: "Yogi Technolabs",
     role: "Flutter Developer",
     duration: "2023 - 2025",
     points: [
@@ -181,6 +202,7 @@ export const experience = [
   },
   {
     organization: "Rumbum Software Service Private Limited",
+    shortName: "Rumbum Software",
     role: "Unity Game Developer",
     duration: "2024 - 2025",
     points: [
@@ -226,11 +248,13 @@ export const testimonials = [
 export const education = [
   {
     institute: "Vishwakarma Government Engineering College",
+    shortName: "Vishwakarma GEC",
     degree: "M.Tech (8.44 CGPA)",
     duration: "2025 - Pursuing",
   },
   {
     institute: "Ahmedabad Institute of Technology",
+    shortName: "Ahmedabad Inst. of Technology",
     degree: "B.Tech (7.85 CGPA)",
     duration: "2019 - 2023",
   },

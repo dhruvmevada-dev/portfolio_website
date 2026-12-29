@@ -1,37 +1,52 @@
-# Dhruv Mevada — Portfolio
+# Dhruv Mevada: portfolio
 
-Personal portfolio site for Dhruv Mevada, Flutter & Unity Developer. Built with Next.js 14 (App Router), TypeScript, and Tailwind CSS, statically exported so it can be hosted anywhere — including plain Hostinger shared hosting — with no Node.js server required.
+A portfolio you can play. The home page is a 3-lane endless runner where every world is a section of the portfolio. The original one-page design is kept at `/classic/`.
+
+The site is a static export, so any static host can serve it. No Node.js server is needed.
 
 ## Tech stack
 
-- Next.js 14 (App Router, static export)
-- TypeScript
-- Tailwind CSS
-- next/font (Space Grotesk, Inter, JetBrains Mono) — self-hosted at build time, no runtime Google Fonts requests
-- Built-in SEO: per-page metadata, Open Graph/Twitter cards, `sitemap.xml`, `robots.txt`, JSON-LD `Person` structured data
+- Next.js 16 (App Router, static export), React 19, TypeScript, Tailwind CSS
+- three.js for the game, with `n8ao` for contact shading
+- zustand for shared state
+- next/font, so fonts are served from the site itself
+
+## Routes
+
+| Route | What it is |
+|---|---|
+| `/` | Start screen and the runner |
+| `/about/`, `/skills/`, `/experience/`, `/projects/`, `/education/`, `/achievements/`, `/contact/` | Sections, shown above the paused game |
+| `/projects/<slug>/` | One project. A direct link opens without the code lock, so it can be shared |
+| `/sections/` | All sections in one list, for visitors who do not want to play |
+| `/classic/` | The original design |
+| `/api/index.json` | List of the JSON endpoints that the terminal uses |
+
+The project code lock is part of the game, not security. Codes are made in the browser and nothing is sent.
 
 ## Project structure
 
 ```
-app/
-  layout.tsx      → root layout, fonts, all SEO metadata + JSON-LD
-  page.tsx         → assembles the page from components
-  sitemap.ts        → generates sitemap.xml
-  robots.ts         → generates robots.txt
-  globals.css        → Tailwind + design tokens
-components/         → one component per section (Hero, About, Skills, Projects, ...)
-data/portfolio.ts     → all your content lives here — edit this file to update the site
-public/                → static assets (add your images here)
+app/(world)/        the game site: layout, styles and one page per section
+app/classic/        the original design
+app/api/            JSON endpoints, written as static files at build time
+components/world/   start screen, HUD, terminal, inbox, code lock, phone
+components/*.tsx    components of the original design
+game/               the 3D game: engine, track, scenery, sky, runner, effects
+lib/                sections list, API answers, state, fonts, metadata
+data/portfolio.ts   all content; edit this file to update both designs
+public/game/        packed 3D models and their textures
 ```
 
 ## 1. Before you build
 
-Open `data/portfolio.ts` and `app/layout.tsx`:
+Open `data/portfolio.ts`:
 
 - Set `site.siteUrl` in `data/portfolio.ts` to your real domain (e.g. `https://dhruvmevada.dev`) — this drives canonical URLs, the sitemap, and Open Graph tags.
 - Add real project links: fill in `githubUrl` / `link` per project where you have them.
+- Optional per project: `screenshots` (files in `public/`), `myRole` and `highlights`. They appear on the project page when filled in.
 
-### Placeholder media — swap these before going live
+### Placeholder media in the classic design
 
 Everything below is a generated placeholder so the layout has real visual weight from day one. Replace each with your own asset at the same path/filename (or update the reference in the listed component) and rebuild:
 
@@ -57,6 +72,8 @@ Visit `http://localhost:3000`.
 ## 3. Build for production
 
 ```bash
+npx tsc --noEmit
+npm run lint
 npm run build
 ```
 
@@ -85,3 +102,7 @@ Hostinger issues a free SSL certificate automatically for domains pointed at it 
 ## Editing content later
 
 Everything text-based (name, bio, projects, experience, testimonials, education, skills, socials) lives in `data/portfolio.ts`. Change the data there and re-run `npm run build` — you don't need to touch any component file for content updates.
+
+## Credits
+
+3D models: [KayKit](https://kaylousberg.itch.io/) by Kay Lousberg, CC0.
