@@ -2,17 +2,17 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { projects, type Project } from "@/data/portfolio";
 import { apiPath, ROUTES } from "@/lib/api";
-import { prefersCalm, useGame } from "@/lib/store";
+import { COMMANDS, pageHint, PLACES, suggest, WHOIS } from "@/lib/commands";
+import { keySound } from "@/lib/key-sound";
+import { prefersCalm, saved, useGame } from "@/lib/store";
 import { ZONES } from "@/lib/zones";
 
-const COMMANDS = ["help", "ls", "whoami", "clear", "exit"];
-const SHORTCUTS = ["help", ...ZONES.map((z) => `GET /${z.id}`), "ls", "clear"];
-const HELP = `GET /about      ask for a page as JSON (curl works too)
-ls              list every endpoint
-clear           clear the screen
-exit            close the terminal
+const SHORTCUTS = ["ls", "whois dhruv", ...ZONES.map((z) => `GET /${z.id}`), "play", "clear"];
 
-Tab completes. Up and down bring back earlier commands.`;
+/** A full page load, which also releases the game. */
+const load = (path: string) => {
+  window.location.href = path;
+};
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -43,16 +43,6 @@ function editDistance(a: string, b: string) {
     }
   }
   return row[b.length];
-}
-
-/** The rest of the word being typed, or an empty string. */
-function complete(value: string) {
-  const [, verb = "", word] = value.match(/^((?:get|curl|open|cd|cat)\s+)?(.*)$/i) ?? [];
-  if (!word) return "";
-  const match = [...ROUTES, ...(verb ? [] : COMMANDS)].find(
-    (option) => option.startsWith(word.toLowerCase()) && option !== word.toLowerCase(),
-  );
-  return match ? value + match.slice(word.length) : "";
 }
 
 const valueClass = (text: string) =>
@@ -89,22 +79,36 @@ const Prompt = () => (
   </>
 );
 
-export default function Terminal() {
+const INTRO: React.ReactNode[] = [
+  <>
+    <span className="ok">Portfolio API</span>. Every endpoint is a real JSON file, for example{" "}
+    {apiPath("/about")}
+  </>,
+  <span key="hint" className="dim">
+    Type <span className="key">ls</span> to see every command, or start typing for suggestions.
+  </span>,
+  "",
+];
+
+type Props = {
+  /** Start the runner. Returns false while the 3D world is not there. */
+  onPlay: () => boolean;
+};
+
+export default function Terminal({ onPlay }: Props) {
   const router = useRouter();
   const open = useGame((s) => s.overlay === "terminal");
+  const sound = useGame((s) => s.sound);
   const { set, requestCode, unlock } = useGame.getState();
 
-  const [lines, setLines] = useState<React.ReactNode[]>([
-    <>
-      <span className="ok">Portfolio API</span>. Every endpoint is a real JSON file, for example{" "}
-      {apiPath("/about")}
-    </>,
-    <span key="hint" className="dim">
-      Request a page with <span className="key">GET /about</span>, or type <span className="key">help</span>.
-    </span>,
-    "",
-  ]);
+  const [lines, setLines] = useState(INTRO);
   const [value, setValue] = useState("");
+  // Highlighted suggestion, -1 while the visitor has not picked one
+  const [picked, setPicked] = useState(-1);
+  // Set while the arrow keys walk through earlier commands
+  const [recalling, setRecalling] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const history = useRef<string[]>([]);
@@ -119,13 +123,46 @@ export default function Terminal() {
   }, [open]);
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [lines, open]);
+  }, [lines, open, value]);
 
   const print = (...added: React.ReactNode[]) => setLines((old) => [...old, ...added]);
   const close = () => set({ overlay: null });
+  const type = (text: string) => {
+    setValue(text);
+    setPicked(-1);
+    setRecalling(false);
+  };
+  /** Close the window for good: the next one starts fresh. */
+  const quit = () => {
+    job.current++;
+    next.current = null;
+    setLines(INTRO);
+    type("");
+    close();
+  };
+  /** Put the window away and keep everything in it. */
+  const minimise = () => {
+    if (!panel.current || prefersCalm()) return close();
+    const animation = panel.current.animate(
+      [{}, { transform: "translate(38%, -46%) scale(0.06)", opacity: 0 }],
+      { duration: 240, easing: "ease-in", fill: "forwards" },
+    );
+    // A timer, not the end of the animation: a busy browser can hold animations back.
+    setTimeout(() => {
+      close();
+      animation.cancel();
+    }, 240);
+  };
   const visit = (route: string) => {
+    // The classic site has its own styles, so it gets a full page load.
+    if (route === "/classic") return load("/classic/");
     close();
     router.push(`${route}/`);
+  };
+  const setSound = (on: boolean) => {
+    set({ sound: on });
+    saved.setSound(on);
+    if (on) keySound("enter");
   };
 
   /** Print an answer line by line. Resolves to false when a newer command took over. */
@@ -184,9 +221,140 @@ export default function Terminal() {
     });
   }
 
+  function openPage(route: string) {
+    const project = projects.find((p) => `/projects/${p.slug}` === route);
+    if (project && !useGame.getState().openCastles.includes(project.category)) return openProject(project);
+    visit(route);
+  }
+
+  /** One line of a listing: something to click, then what it does. */
+  const row = (text: string, hint: string, act: () => void) => (
+    <>
+      <button onClick={act}>{text}</button>
+      {" ".repeat(Math.max(2, 15 - text.length))}
+      <span className="dim">{hint}</span>
+    </>
+  );
+  const listCommands = () => [
+    <span key="commands" className="ok">
+      Commands
+    </span>,
+    ...COMMANDS.filter(({ alias }) => !alias).map(({ name, hint, args }) => {
+      const other = COMMANDS.find(({ alias }) => alias === name);
+      return row(name, other ? `${hint} (or ${other.name})` : hint, () => {
+        if (!args) return run(name);
+        type(`${name} `);
+        input.current?.focus({ preventScroll: true });
+      });
+    }),
+    "",
+  ];
+  const listPages = (routes: string[]) => [
+    <span key="pages" className="ok">
+      Pages
+    </span>,
+    ...routes.map((route) => row(route, pageHint(route), () => run(`GET ${route}`))),
+    "",
+  ];
+
+  /** Runs a named command. Returns false when the text is not one, so it can be read as a page. */
+  function runCommand(verb: string, argument: string): boolean {
+    switch (verb) {
+      case "clear":
+      case "cls":
+        setLines([]);
+        return true;
+      case "exit":
+        quit();
+        return true;
+      case "help":
+        print(
+          ...listCommands(),
+          "Tab completes, arrow keys pick a suggestion or bring back earlier commands.",
+          "",
+        );
+        return true;
+      case "ls":
+      case "dir": {
+        const folder = toRoute(argument);
+        if (!folder) print(...listPages([...ZONES.map((z) => `/${z.id}`), ...PLACES]), ...listCommands());
+        else {
+          const inside = ROUTES.filter((route) => route === folder || route.startsWith(`${folder}/`));
+          if (inside.length) print(...listPages(inside));
+          else print(<span className="bad">{`${verb}: ${argument}: no such page`}</span>, "");
+        }
+        return true;
+      }
+      case "whoami":
+        print("visitor (welcome!)", "");
+        return true;
+      case "whois":
+        if (argument && !/dhruv/i.test(argument))
+          print(<span className="bad">No match for {argument}. Try whois dhruv</span>, "");
+        else
+          print(
+            ...WHOIS.map(([label, text]) => (
+              <Fragment key={label}>
+                <span className="key">{label.padEnd(10)}</span>
+                {text}
+              </Fragment>
+            )),
+            "",
+          );
+        return true;
+      case "date":
+        print(new Date().toString(), "");
+        return true;
+      case "echo":
+        print(argument.replace(/^(["'])(.*)\1$/, "$2"));
+        return true;
+      case "history":
+        print(...history.current.map((text, i) => `${String(i + 1).padStart(4)}  ${text}`), "");
+        return true;
+      case "sound": {
+        const on = argument ? argument.toLowerCase() !== "off" : !useGame.getState().sound;
+        setSound(on);
+        print(`Typing sound is ${on ? "on" : "off"}`, "");
+        return true;
+      }
+      case "play":
+        if (!onPlay())
+          print(<span className="bad">The 3D world is not ready. Try again in a moment.</span>, "");
+        return true;
+      case "range":
+        visit("/skill-range");
+        return true;
+      case "classic":
+        visit("/classic");
+        return true;
+      case "home":
+        visit("");
+        return true;
+      case "reboot":
+        saved.setBooted(false);
+        load("/");
+        return true;
+      case "open":
+      case "cd": {
+        const route = toRoute(argument.replace(/^(~|\.\.?)\/?/, ""));
+        if (!route && verb === "cd") visit("");
+        else if ([...ROUTES, ...PLACES].includes(route)) openPage(route);
+        else if (!route) print("Usage: open /about", "");
+        else return false;
+        return true;
+      }
+      case "get":
+      case "cat":
+        if (argument) return false;
+        print(`Usage: ${verb === "get" ? "GET" : verb} /about`, "");
+        return true;
+    }
+    return false;
+  }
+
   async function run(raw: string) {
-    const command = raw.trim();
-    setValue("");
+    const typed = raw.trim();
+    type("");
     job.current++;
     const pending = next.current;
     next.current = null;
@@ -196,29 +364,14 @@ export default function Terminal() {
         {raw}
       </>,
     );
-    if (!command) return pending?.();
-    history.current.push(command);
+    if (!typed) return pending?.();
+    history.current.push(typed);
     cursor.current = history.current.length;
 
-    switch (command.toLowerCase()) {
-      case "clear":
-        return setLines([]);
-      case "exit":
-        return close();
-      case "whoami":
-        return print("visitor (welcome!)");
-      case "help":
-        return print(HELP, "");
-      case "ls":
-        return print(
-          ...ROUTES.map((route) => (
-            <button key={route} onClick={() => run(`GET ${route}`)}>
-              {route}
-            </button>
-          )),
-          "",
-        );
-    }
+    const command = typed.replace(/^sudo\s+/i, "");
+    if (command.toLowerCase() === "sudo") return print("Usage: sudo whois dhruv", "");
+    const [, verb, argument] = command.match(/^(\S+)\s*(.*)$/)!;
+    if (runCommand(verb.toLowerCase(), argument)) return;
 
     const { wanted, mail, openCastles } = useGame.getState();
     if (/^\d{3}\s?\d{3}$/.test(command) && wanted && mail && !openCastles.includes(wanted.category)) {
@@ -236,37 +389,117 @@ export default function Terminal() {
     const project = projects.find((p) => `/projects/${p.slug}` === route);
     if (project) return openProject(project);
     if (ROUTES.includes(route)) return fetchRoute(route);
+    if (PLACES.includes(route)) return visit(route);
+
+    // A single word that is almost a command
+    const close = COMMANDS.map(({ name }) => name).find(
+      (name) => editDistance(verb.toLowerCase(), name.toLowerCase()) === 1,
+    );
+    if (close && !verb.includes("/"))
+      return print(
+        <span className="bad">{verb}: command not found</span>,
+        <button
+          onClick={() => {
+            type(argument ? `${close} ${argument}` : close);
+            input.current?.focus({ preventScroll: true });
+          }}
+        >
+          Did you mean {close}?
+        </button>,
+        "",
+      );
 
     const near = [...ROUTES].sort((a, b) => editDistance(route, a) - editDistance(route, b))[0];
     if (await respond("404 Not Found", { error: "off_the_track", path: route, did_you_mean: near }))
       print(<button onClick={() => run(`GET ${near}`)}>Try GET {near}</button>);
   }
 
-  const suggestion = complete(value);
+  const suggestions = open && !recalling ? suggest(value) : [];
+  const choice = suggestions[Math.max(0, picked)];
+  // The rest of the word, shown in grey after what is typed
+  const ghost =
+    choice && choice.text.toLowerCase().startsWith(value.toLowerCase())
+      ? value + choice.text.slice(value.length)
+      : "";
+
+  const accept = (text: string, more: boolean) => {
+    if (more) type(text);
+    else run(text);
+  };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (sound && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === "Enter") keySound("enter");
+      else if (e.key === "Backspace") keySound("delete");
+      else if (e.key === " ") keySound("space");
+      // Phones send no usable key name; those clicks come from the change below.
+      else if (e.key.length === 1 || e.key === "Tab" || e.key.startsWith("Arrow")) keySound("key");
+    }
     const atEnd = e.currentTarget.selectionStart === value.length;
-    if (suggestion && ((e.key === "Tab" && !e.shiftKey) || (e.key === "ArrowRight" && atEnd))) {
+    if (choice && ((e.key === "Tab" && !e.shiftKey) || (e.key === "ArrowRight" && atEnd))) {
       e.preventDefault();
-      setValue(suggestion);
+      type(choice.text);
     }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
       const step = e.key === "ArrowUp" ? -1 : 1;
+      if (suggestions.length) {
+        // The first one is already highlighted, so Down moves to the second.
+        const from = Math.max(0, picked);
+        setPicked((from + step + suggestions.length) % suggestions.length);
+        return;
+      }
       cursor.current = Math.max(0, Math.min(history.current.length, cursor.current + step));
-      setValue(history.current[cursor.current] ?? "");
+      const earlier = history.current[cursor.current] ?? "";
+      setValue(earlier);
+      setRecalling(earlier !== "");
     }
   };
 
   return (
     <div className="over top" hidden={!open} onPointerDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="terminal" role="dialog" aria-modal="true" aria-label="Terminal">
-        <div className="bar">
-          <i style={{ background: "#ff6058" }} />
-          <i style={{ background: "#ffbd2e" }} />
-          <i style={{ background: "#29c941" }} />
+      <div
+        className="terminal"
+        ref={panel}
+        data-zoomed={zoomed}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Terminal"
+      >
+        <div className="bar" onDoubleClick={(e) => e.target === e.currentTarget && setZoomed(!zoomed)}>
+          <div className="lights">
+            <button className="red" aria-label="Close terminal" onClick={quit}>
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M3.5 3.5l5 5M8.5 3.5l-5 5" />
+              </svg>
+            </button>
+            <button className="yellow" aria-label="Minimise terminal" onClick={minimise}>
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2.8 6h6.4" />
+              </svg>
+            </button>
+            <button
+              className="green"
+              aria-label={zoomed ? "Restore terminal size" : "Make terminal full size"}
+              onClick={() => setZoomed(!zoomed)}
+            >
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M6 2.8v6.4M2.8 6h6.4" />
+              </svg>
+            </button>
+          </div>
           <span>visitor@dhruv: ~</span>
-          <button onClick={close}>Close</button>
+          <button
+            className="mute"
+            aria-label="Typing sound"
+            aria-pressed={sound}
+            onClick={() => setSound(!sound)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z" />
+              <path d={sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"} />
+            </svg>
+          </button>
         </div>
         <div
           className="scroll"
@@ -286,7 +519,8 @@ export default function Terminal() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              run(value);
+              if (picked >= 0 && choice) accept(choice.text, choice.more);
+              else run(value);
             }}
           >
             <label htmlFor="terminal-command">
@@ -294,14 +528,23 @@ export default function Terminal() {
             </label>
             <div className="entry-line">
               <div className="ghost" aria-hidden="true">
-                {suggestion}
+                {ghost}
               </div>
               <input
                 id="terminal-command"
                 ref={input}
                 value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onChange={(e) => {
+                  if (sound && matchMedia("(pointer: coarse)").matches)
+                    keySound(e.target.value.length < value.length ? "delete" : "key");
+                  type(e.target.value);
+                }}
                 onKeyDown={onKeyDown}
+                role="combobox"
+                aria-expanded={suggestions.length > 0}
+                aria-controls="terminal-suggestions"
+                aria-autocomplete="list"
+                aria-activedescendant={picked >= 0 && choice ? `terminal-suggestion-${picked}` : undefined}
                 autoComplete="off"
                 autoCapitalize="off"
                 autoCorrect="off"
@@ -311,6 +554,29 @@ export default function Terminal() {
             </div>
           </form>
         </div>
+        <ul
+          className="suggest"
+          id="terminal-suggestions"
+          role="listbox"
+          aria-label="Suggestions"
+          hidden={!suggestions.length}
+        >
+          {suggestions.map((s, i) => (
+            <li
+              key={s.text}
+              id={`terminal-suggestion-${i}`}
+              role="option"
+              aria-selected={s === choice}
+              // Keep typing focus in the command line
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => accept(s.text, s.more)}
+            >
+              <b>{s.text}</b>
+              <span>{s.hint}</span>
+              {s === choice && <kbd>Tab</kbd>}
+            </li>
+          ))}
+        </ul>
         <div className="shortcuts">
           {SHORTCUTS.map((command) => (
             <button key={command} onClick={() => run(command)}>

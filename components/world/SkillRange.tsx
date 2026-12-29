@@ -71,6 +71,12 @@ export default function SkillRange() {
             },
             note: setNote,
             done: setResult,
+            lost: () => {
+              current?.dispose();
+              current = null;
+              range.current = null;
+              setPhase("failed");
+            },
           },
         });
         range.current = current;

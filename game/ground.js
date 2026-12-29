@@ -5,6 +5,10 @@ import { ctex, cv, mat, pick, rs } from "./materials";
 
 // ---------- road surfaces, painted once per world ----------
 const RT = {};
+export const clearRoads = () => {
+  for (const id in RT) delete RT[id];
+  detailTexture = undefined;
+};
 export function roadMat(id) {
   if (RT[id]) return RT[id];
   const S = 1024,
@@ -236,30 +240,28 @@ export function roadMat(id) {
   if (o.emissive) q.emissiveMap = t[2];
   return (RT[id] = mat(q));
 }
-const detail = (() => {
-  let t;
-  return () =>
-    (t ??= (() => {
-      const c = cv(512, 512, (g) => {
-        g.fillStyle = "#e2e2e2";
-        g.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 5200; i++) {
-          const l = rs() < 0.5 ? 255 : 165;
-          g.strokeStyle = `rgba(${l},${l},${l},${0.25 * rs()})`;
-          g.lineWidth = 1 + rs() * 2;
-          const x = rs() * 512,
-            y = rs() * 512;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + (rs() - 0.5) * 10, y - 4 - rs() * 12);
-          g.stroke();
-        }
-      });
-      const t = ctex(c);
-      t.wrapS = t.wrapT = T.RepeatWrapping;
-      return t;
-    })());
-})();
+let detailTexture;
+const detail = () =>
+  (detailTexture ??= (() => {
+    const c = cv(512, 512, (g) => {
+      g.fillStyle = "#e2e2e2";
+      g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 5200; i++) {
+        const l = rs() < 0.5 ? 255 : 165;
+        g.strokeStyle = `rgba(${l},${l},${l},${0.25 * rs()})`;
+        g.lineWidth = 1 + rs() * 2;
+        const x = rs() * 512,
+          y = rs() * 512;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + (rs() - 0.5) * 10, y - 4 - rs() * 12);
+        g.stroke();
+      }
+    });
+    const t = ctex(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    return t;
+  })());
 export const KERB = {
   about: "#e9d3ab",
   skills: "#4a5aa6",

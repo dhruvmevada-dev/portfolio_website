@@ -4,13 +4,16 @@ import { AIR } from "./air";
 import { load } from "./kit";
 import { U, haloT, mat } from "./materials";
 import { createComposer } from "./post";
+import { releaseGpu, watchGpu } from "./gpu";
 import { hero as createHero } from "./runner";
-import { chunk as createChunk } from "./scenery";
+import { chunk as createChunk, clearWorlds } from "./scenery";
 import { sky as createSky } from "./sky";
 import { coin, fonts, gate, obstacle, sign, token } from "./track";
 
 /** What the game tells the page. The game itself never touches React or the DOM around it. */
 export type GameEvents = {
+  /** The graphics driver gave up. This game is over: dispose of it. */
+  lost: () => void;
   progress: (value: number) => void;
   score: (xp: number, metres: number, lapShare: number) => void;
   zone: (index: number) => void;
@@ -26,6 +29,8 @@ export type GameEvents = {
 export type Tip = { text: string; key?: string };
 
 export type GameOptions = {
+  /** Lighter effects that need far less graphics memory */
+  lite: boolean;
   events: GameEvents;
   /** Reduced motion */
   calm: boolean;
@@ -65,9 +70,8 @@ export class Game {
 
   private readonly events: GameEvents;
   private readonly calm: boolean;
-  /** Touch devices get lighter effects */
-  private readonly lite = matchMedia("(pointer: coarse)").matches;
-  private touch = this.lite;
+  private readonly lite: boolean;
+  private touch = matchMedia("(pointer: coarse)").matches;
 
   private readonly renderer: THREE.WebGLRenderer;
   private readonly composer: ReturnType<typeof createComposer>;
@@ -165,9 +169,10 @@ export class Game {
   private readonly dummy = new THREE.Object3D();
 
   /** Throws when the browser has no WebGL. */
-  constructor({ events, calm, displayFont, bodyFont }: GameOptions) {
+  constructor({ events, lite, calm, displayFont, bodyFont }: GameOptions) {
     this.events = events;
     this.calm = calm;
+    this.lite = lite;
     fonts.display = displayFont;
     fonts.body = bodyFont;
 
@@ -176,6 +181,7 @@ export class Game {
       antialias: false,
       powerPreference: "high-performance",
     });
+    watchGpu(this.renderer, this.abort.signal, () => events.lost());
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
@@ -261,6 +267,7 @@ export class Game {
     await load((p: number) => progress(p * 0.6));
     if (this.disposed) return;
 
+    clearWorlds();
     const reflections = new THREE.PMREMGenerator(this.renderer);
     for (const zone of ZONES) {
       const built = createChunk(zone, this.lite) as unknown as Chunk;
@@ -277,6 +284,8 @@ export class Game {
       await new Promise((resolve) => setTimeout(resolve, 0));
       if (this.disposed) return;
     }
+
+    reflections.dispose();
 
     const first = ZONES[startZone];
     this.start = first.at + 3;
@@ -303,8 +312,7 @@ export class Game {
     this.abort.abort();
     cancelAnimationFrame(this.frameId);
     this.composer.dispose();
-    this.renderer.dispose();
-    this.canvas.remove();
+    releaseGpu(this.renderer);
   }
 
   // ---------------------------------------------------------------- controls

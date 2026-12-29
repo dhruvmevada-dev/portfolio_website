@@ -1,7 +1,7 @@
 // The seven worlds, composed by hand. q is the distance along the world, x is sideways.
 import * as T from "three";
 import { G, KIT, KM, LIT, M4, Model, lib, make, rbox } from "./kit";
-import { KERB, ground, hill, roadMat } from "./ground";
+import { clearRoads, KERB, ground, hill, roadMat } from "./ground";
 import { ctex, cv, mat, pick, reseed, rs } from "./materials";
 import { balloon, college, crystal, shroom, trophy } from "./props";
 
@@ -525,6 +525,14 @@ const MAKE = {
     }
   },
 };
+/**
+ * Forget everything built so far. Call it before building the worlds again: a cached road or model skips
+ * its random draws, which shifts the sequence and asks for models that are not in models.bin.
+ */
+export function clearWorlds() {
+  clearRoads();
+  for (const key in lib) delete lib[key];
+}
 export function chunk(z, lite) {
   reseed(101 + z.i * 977);
   const c = new Chunk(z),

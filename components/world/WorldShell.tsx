@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Game, Tip } from "@/game/engine";
 import { prefersCalm, saved, useGame } from "@/lib/store";
 import { ZONES, zoneById, type ZoneId } from "@/lib/zones";
+import BootScreen from "./BootScreen";
 import Hud, { type HudHandle, type Title } from "./Hud";
 import Inbox from "./Inbox";
 import OtpGate from "./OtpGate";
@@ -32,7 +33,10 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
   const mode = useGame((s) => s.mode);
   const ready = useGame((s) => s.ready);
   const overlay = useGame((s) => s.overlay);
+  const booting = useGame((s) => s.boot === "on");
   const set = useGame((s) => s.set);
+  // The start-up screen belongs to a page load that lands on the home page.
+  const [landedHome] = useState(home);
 
   const stage = useRef<HTMLDivElement>(null);
   const iris = useRef<HTMLDivElement>(null);
@@ -83,12 +87,40 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
     return () => clearTimeout(timer);
   }, [entering]);
 
+  useEffect(() => {
+    set({ sound: saved.sound(), ...(landedHome ? {} : { boot: "off" }) });
+  }, [landedHome, set]);
+
   // Load the game after the page itself is on screen.
   useEffect(() => {
     let cancelled = false;
     let current: Game | null = null;
     const container = stage.current;
-    const boot = async () => {
+    let timer: ReturnType<typeof setTimeout>;
+
+    /** Out of graphics memory: start again with lighter effects, and give up if that fails too. */
+    const recover = (instance: Game | null, lite: boolean) => {
+      if (cancelled || !instance || current !== instance) return;
+      instance.dispose();
+      current = null;
+      game.current = null;
+      setTitle(null);
+      setTip(null);
+      const { overlay: open } = useGame.getState();
+      set({
+        ready: false,
+        progress: 0,
+        mode: "menu",
+        flights: [],
+        failed: lite,
+        overlay: open === "pause" ? null : open,
+      });
+      // Give the driver a moment to free the old memory.
+      if (!lite) timer = setTimeout(() => boot(true), 1500);
+    };
+
+    const boot = async (lite: boolean) => {
+      let instance: Game | null = null;
       try {
         const styles = getComputedStyle(container!);
         const family = (name: string) => styles.getPropertyValue(name).trim() || "sans-serif";
@@ -105,7 +137,8 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
           ]).catch(() => {}),
         ]);
         if (cancelled) return;
-        current = new GameClass({
+        instance = new GameClass({
+          lite,
           calm: prefersCalm(),
           displayFont,
           bodyFont,
@@ -118,28 +151,31 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
             tip: setTip,
             collect: (item, x, y) => useGame.getState().collect({ item, x, y }),
             door: openDoor,
+            lost: () => recover(instance, lite),
           },
         });
-        container!.append(current.canvas);
-        current.canvas.setAttribute(
+        current = instance;
+        container!.append(instance.canvas);
+        instance.canvas.setAttribute(
           "aria-label",
           "Runner game. Arrow keys move, jump and slide. Every section is also available from the menu.",
         );
-        current.canvas.setAttribute("role", "img");
-        game.current = current;
-        window.__game = current;
-        await current.boot(firstZone.current);
-        if (!cancelled) set({ ready: true, zone: firstZone.current });
+        instance.canvas.setAttribute("role", "img");
+        game.current = instance;
+        window.__game = instance;
+        await instance.boot(firstZone.current);
+        if (!cancelled && current === instance) set({ ready: true, zone: firstZone.current });
       } catch (error) {
-        if (cancelled) return;
+        if (cancelled || (instance && current !== instance)) return;
         console.error("The 3D world could not start.", error);
         current?.dispose();
+        current = null;
         game.current = null;
         set({ failed: true });
       }
     };
     // Waiting a moment keeps React's double start in development from loading the game twice.
-    const timer = setTimeout(boot, 50);
+    timer = setTimeout(() => boot(matchMedia("(pointer: coarse)").matches), 50);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -149,7 +185,7 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
     };
   }, [openDoor, set]);
 
-  const paused = !home || overlay !== null || entering;
+  const paused = !home || overlay !== null || entering || booting;
   useEffect(() => {
     game.current?.setPaused(paused);
   }, [paused, ready]);
@@ -166,6 +202,15 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
     (document.activeElement as HTMLElement | null)?.blur();
     game.current.play();
   }, [set]);
+
+  /** From the terminal: start a run, or go back to the one in progress. False while still loading. */
+  const playFromTerminal = () => {
+    if (!game.current || !ready) return false;
+    if (!home) router.push("/");
+    if (mode === "run") set({ overlay: null });
+    else play();
+    return true;
+  };
 
   const pick = (index: number) => {
     set({ zone: index });
@@ -217,7 +262,7 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
     <>
       <div className="stage" ref={stage} data-ready={ready} inert={!home || overlay !== null} />
       <StartScreen
-        hidden={mode === "run"}
+        hidden={mode === "run" || booting}
         heading={home}
         inert={!home || overlay !== null}
         onPlay={play}
@@ -227,10 +272,11 @@ export default function WorldShell({ children }: { children: React.ReactNode }) 
       <div ref={iris} className="iris" aria-hidden="true" />
       <div inert={overlay !== null}>{children}</div>
       <OtpGate />
-      <Terminal />
+      <Terminal onPlay={playFromTerminal} />
       <PauseMenu onQuit={quit} distance={() => game.current?.metres ?? 0} />
-      <Tools onPause={pause} canPause={mode === "run" && home} />
+      {!booting && <Tools onPause={pause} canPause={mode === "run" && home} />}
       <Inbox />
+      {landedHome && <BootScreen />}
     </>
   );
 }

@@ -26,6 +26,10 @@ type State = {
   wanted: Project | null;
   openCastles: ProjectCategory[];
   toast: Toast | null;
+  /** Start-up screen: "pending" until the browser knows whether it was already shown */
+  boot: "pending" | "on" | "off";
+  /** Typing sound */
+  sound: boolean;
   set: (patch: Partial<State>) => void;
   collect: (flight: Flight) => void;
   land: (id: string) => void;
@@ -54,6 +58,8 @@ export const useGame = create<State>((set, get) => ({
   wanted: null,
   openCastles: [],
   toast: null,
+  boot: "pending",
+  sound: true,
   set,
   collect: (flight) => set((s) => ({ got: [...s.got, flight.item.id], flights: [...s.flights, flight] })),
   land: (id) => set((s) => ({ flights: s.flights.filter((f) => f.item.id !== id) })),
@@ -84,6 +90,9 @@ export const useGame = create<State>((set, get) => ({
   },
 }));
 
+/** Marks the start-up screen as shown, for as long as this tab is open. */
+export const BOOTED_KEY = "booted";
+
 /** Short values kept in this browser only. Storage can be blocked, so every call is guarded. */
 export const saved = {
   best(): number {
@@ -96,6 +105,31 @@ export const saved = {
   setBest(metres: number) {
     try {
       localStorage.setItem("runner-best", String(Math.floor(metres)));
+    } catch {}
+  },
+  sound(): boolean {
+    try {
+      return localStorage.getItem("typing-sound") !== "off";
+    } catch {
+      return true;
+    }
+  },
+  setSound(on: boolean) {
+    try {
+      localStorage.setItem("typing-sound", on ? "on" : "off");
+    } catch {}
+  },
+  booted(): boolean {
+    try {
+      return sessionStorage.getItem(BOOTED_KEY) !== null;
+    } catch {
+      return false;
+    }
+  },
+  setBooted(shown = true) {
+    try {
+      if (shown) sessionStorage.setItem(BOOTED_KEY, "1");
+      else sessionStorage.removeItem(BOOTED_KEY);
     } catch {}
   },
 };

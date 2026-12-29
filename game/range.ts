@@ -1,4 +1,5 @@
 import * as T from "three";
+import { releaseGpu, watchGpu } from "./gpu";
 import { buildForest, drawn, glowMaker, rnd } from "./range-scene";
 import { RangeSound } from "./range-sound";
 import { hero as createHero } from "./runner";
@@ -10,6 +11,8 @@ export type RangeEvents = {
   collect: (skill: number, x: number, y: number) => void;
   note: (text: string) => void;
   done: (result: RangeResult) => void;
+  /** The graphics driver gave up. Dispose of the range. */
+  lost: () => void;
 };
 export type RangeResult = { seconds: number; accuracy: number; xp: number; away: number };
 
@@ -84,6 +87,7 @@ const flash = (color: string, opacity = 1): Flash =>
 export class SkillRange {
   readonly sound = new RangeSound();
 
+  private readonly abort = new AbortController();
   private readonly o: RangeOptions;
   private readonly renderer: T.WebGLRenderer;
   private readonly scene = new T.Scene();
@@ -157,7 +161,8 @@ export class SkillRange {
     this.charge = aim.querySelector<SVGElement>(".charge");
 
     this.renderer = new T.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    watchGpu(this.renderer, this.abort.signal, () => options.events.lost());
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -259,6 +264,7 @@ export class SkillRange {
 
   dispose() {
     this.disposed = true;
+    this.abort.abort();
     cancelAnimationFrame(this.frameId);
     this.resizer.disconnect();
     this.o.container.removeEventListener("pointerdown", this.onPointerDown);
@@ -276,10 +282,7 @@ export class SkillRange {
     });
     if (this.scene.background instanceof T.Texture) this.scene.background.dispose();
     [this.shardShape, this.ringShape, this.beamShape].forEach((shape) => shape.dispose());
-    this.renderer.dispose();
-    // Browsers allow only a few 3D canvases, so hand this one back at once.
-    this.renderer.forceContextLoss();
-    this.renderer.domElement.remove();
+    releaseGpu(this.renderer);
   }
 
   /** For automated checks: where the visible tags are on the screen. */
