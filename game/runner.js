@@ -238,5 +238,5 @@ export function hero() {
     const bl = t % 3.4 < 0.11 ? 0.12 : 1;
     head.eyes.forEach((e) => (e.scale.y = bl));
   }
-  return { root, body, pose };
+  return { root, body, pose, arms, head };
 }

@@ -63,6 +63,9 @@ export default function StartScreen({ hidden, heading, inert, onPlay, onPick }: 
           <button className="btn" onClick={() => set({ overlay: "terminal", inboxOpen: false })}>
             Open terminal
           </button>
+          <Link className="btn" href="/skill-range/">
+            Skill range
+          </Link>
           <a className="btn" href="/classic/">
             Skip game
           </a>
