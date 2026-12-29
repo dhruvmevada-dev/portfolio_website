@@ -1,32 +1,39 @@
-import { Fredoka, Inter, JetBrains_Mono, Nunito, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
+// The font files are kept in the project (Latin characters, variable weight, from Google Fonts), so a
+// build never depends on what Google's font server answers.
+const mono = localFont({
+  src: "../assets/fonts/jetbrains-mono.woff2",
   variable: "--font-mono",
-  weight: ["400", "500", "700"],
+  weight: "400 700",
   display: "swap",
 });
 
-const fredoka = Fredoka({
-  subsets: ["latin"],
+const fredoka = localFont({
+  src: "../assets/fonts/fredoka.woff2",
   variable: "--font-game",
-  weight: ["500", "600", "700"],
+  weight: "500 700",
   display: "swap",
 });
-const nunito = Nunito({
-  subsets: ["latin"],
+const nunito = localFont({
+  src: "../assets/fonts/nunito.woff2",
   variable: "--font-text",
-  weight: ["600", "700", "800"],
+  weight: "600 800",
   display: "swap",
 });
 
-const display = Space_Grotesk({
-  subsets: ["latin"],
+const display = localFont({
+  src: "../assets/fonts/space-grotesk.woff2",
   variable: "--font-display",
-  weight: ["500", "600", "700"],
+  weight: "500 700",
   display: "swap",
 });
-const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const body = localFont({
+  src: "../assets/fonts/inter.woff2",
+  variable: "--font-body",
+  weight: "100 900",
+  display: "swap",
+});
 
 /** Class names that make each design's fonts available as CSS variables. */
 export const worldFonts = `${mono.variable} ${fredoka.variable} ${nunito.variable}`;
