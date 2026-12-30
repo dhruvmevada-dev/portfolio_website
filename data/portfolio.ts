@@ -193,6 +193,7 @@ export const experience = [
     shortName: "Yogi Technolabs",
     role: "Flutter Developer",
     duration: "2023 - 2025",
+    summary: "Cross-platform mobile apps, published on the Play Store and App Store.",
     points: [
       "Developed responsive, cross-platform mobile applications using Flutter, ensuring a seamless experience across iOS and Android devices and published them on the Play Store and App Store.",
       "Implemented state management and integrated third-party APIs to enhance app functionality.",
@@ -205,6 +206,7 @@ export const experience = [
     shortName: "Rumbum Software",
     role: "Unity Game Developer",
     duration: "2024 - 2025",
+    summary: "Kids' games, from scratch to publishing and regular updates.",
     points: [
       "Implemented cost-effective applications, incorporating animations and visual effects.",
       "Designed intuitive UI/UX tailored for children, ensuring easy navigation and interaction.",

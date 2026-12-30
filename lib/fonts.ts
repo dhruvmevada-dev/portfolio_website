@@ -38,3 +38,4 @@ const body = localFont({
 /** Class names that make each design's fonts available as CSS variables. */
 export const worldFonts = `${mono.variable} ${fredoka.variable} ${nunito.variable}`;
 export const classicFonts = `${mono.variable} ${display.variable} ${body.variable}`;
+export const cityFonts = `${mono.variable} ${body.variable}`;

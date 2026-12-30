@@ -1,13 +1,13 @@
 # Dhruv Mevada: portfolio
 
-A portfolio you can play. The home page is a 3-lane endless runner where every world is a section of the portfolio. The original one-page design is kept at `/classic/`.
+A portfolio laid out as a city at night. Every landmark on the map is a section. Pick one and it opens into floating pieces, with a named light for each project, job or skill. The original one-page design is kept at `/classic/`.
 
 The site is a static export, so any static host can serve it. No Node.js server is needed.
 
 ## Tech stack
 
 - Next.js 16 (App Router, static export), React 19, TypeScript, Tailwind CSS
-- three.js for the game, with `n8ao` for contact shading
+- three.js for the city and the skill range
 - zustand for shared state
 - next/font, so fonts are served from the site itself
 
@@ -15,27 +15,31 @@ The site is a static export, so any static host can serve it. No Node.js server 
 
 | Route | What it is |
 |---|---|
-| `/` | Start screen and the runner |
-| `/about/`, `/skills/`, `/experience/`, `/projects/`, `/education/`, `/achievements/`, `/contact/` | Sections, shown above the paused game |
-| `/projects/<slug>/` | One project. A direct link opens without the code lock, so it can be shared |
-| `/sections/` | All sections in one list, for visitors who do not want to play |
+| `/` | The whole city |
+| `/about/`, `/skills/`, `/experience/`, `/projects/`, `/education/`, `/achievements/`, `/contact/` | One landmark, with its details in the side panel |
+| `/projects/#<slug>` | One light on a landmark, for example `/projects/#smart-bunny` |
+| `/projects/<slug>/`, `/experience/<slug>/`, `/about/more/` | Full pages. A direct link opens without the code lock, so it can be shared |
+| `/skill-range/` | A short game with the skills |
 | `/classic/` | The original design |
 | `/api/index.json` | List of the JSON endpoints that the terminal uses |
 
-The project code lock is part of the game, not security. Codes are made in the browser and nothing is sent.
+The project code lock is part of the show, not security. Codes are made in the browser and nothing is sent.
 
 ## Project structure
 
 ```
-app/(world)/        the game site: layout, styles and one page per section
+app/(city)/         the map site: layout, styles and one address per place
+app/(range)/        the skill range
 app/classic/        the original design
 app/api/            JSON endpoints, written as static files at build time
-components/world/   start screen, HUD, terminal, inbox, code lock, phone
+components/city/    map shell, side panel, full pages, terminal, code lock
+components/world/   the skill range, and parts of the earlier runner design (not used now)
 components/*.tsx    components of the original design
-game/               the 3D game: engine, track, scenery, sky, runner, effects
-lib/                sections list, API answers, state, fonts, metadata
+game/city/          the 3D city: world, landmarks, camera and movement
+game/*              the skill range, and the earlier runner (not used now)
+lib/city.ts         landmarks, their positions and addresses
+lib/                API answers, state, terminal commands, fonts, metadata
 data/portfolio.ts   all content; edit this file to update both designs
-public/game/        packed 3D models and their textures
 ```
 
 ## 1. Before you build

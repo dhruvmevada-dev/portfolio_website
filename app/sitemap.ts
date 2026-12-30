@@ -1,12 +1,15 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/data/portfolio";
 import { ROUTES } from "@/lib/api";
+import { FULL_PAGES } from "@/lib/city";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
-  return ["/", ...ROUTES.map((route) => `${route}/`), "/skill-range/", "/classic/"].map((path) => ({
+  return [
+    ...new Set(["/", ...ROUTES.map((route) => `${route}/`), ...FULL_PAGES, "/skill-range/", "/classic/"]),
+  ].map((path) => ({
     url: new URL(path, site.siteUrl).href,
     lastModified,
     changeFrequency: "monthly",
