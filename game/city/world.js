@@ -256,11 +256,12 @@ export function buildWorld(places, { lite, coarse }) {
       o.fragmentShader.replace(
         "#include <color_fragment>",
         `
-      vec3 P=vL*vS;float y=P.y+vS.y*.5,side=step(abs(vN.y),.5);
+      // On a wall seen edge-on, y can be read far outside the wall. Unclamped, the glow below becomes a huge flash.
+      vec3 P=vL*vS;float y=clamp(P.y+vS.y*.5,0.,vS.y),side=step(abs(vN.y),.5);
       float face=vN.x<-.5?1.25:vN.z>.5?.95:.62;vec3 base=mix(${glsl("#1a2138")},${glsl("#262e49")},vR);
       vec3 col=base*mix(1.35,face,side);
       float u=abs(vN.x)>.5?P.z:P.x;bool strip=vR>.62;vec2 z=strip?vec2(1.15,.44):vec2(.4,.46);
-      vec2 q=vec2(u+30.,y)/z,cl=floor(q),f=fract(q),fw=fwidth(q);
+      vec2 q=vec2(u+30.,y)/z,cl=floor(q),f=fract(q),fw=max(fwidth(q),1e-4);
       float id=h2(cl+floor(vR*97.)+(abs(vN.x)>.5?19.:0.)),lit=step(1.-(.2+.24*fract(vR*7.)),id);
       vec2 a=smoothstep(vec2(.16),vec2(.16)+fw,f)*(1.-smoothstep(vec2(.84)-fw,vec2(.84),f));
       float near=clamp(1.5-max(fw.x,fw.y)*1.6,0.,1.),pane=mix(.075,lit*a.x*a.y,near);

@@ -167,17 +167,28 @@ export default function CityShell({ className, children }: { className: string; 
         </div>
         <div id="wait" className={city ? "off" : ""} role="status">
           {failed
-            ? "This browser could not draw the map. Everything is still in the menu, the panel and the terminal."
+            ? "This browser could not draw the map. Everything is still in the panel and the terminal."
             : !city && "Turning on the city lights"}
         </div>
       </main>
-      <nav id="nav" aria-label="Sections" inert={full}>
-        {PLACES.map((p) => (
-          <Go key={p.id} to={p} className={p === place ? "on" : ""} aria-current={p === place || undefined}>
-            {p.name}
-          </Go>
-        ))}
-      </nav>
+      <div id="dock" inert={full}>
+        <button
+          className="btn"
+          id="openterm"
+          onClick={() => useCity.setState({ terminal: true, inbox: false })}
+        >
+          <Icon name="prompt" />
+          Terminal
+        </button>
+        <button
+          id="mailbtn"
+          aria-label={unread ? "Inbox, new message" : "Inbox"}
+          onClick={() => useCity.setState((s) => ({ inbox: !s.inbox, unread: false }))}
+        >
+          <Icon name="mail" />
+          {unread && <i />}
+        </button>
+      </div>
       <Panel city={city} place={place} spot={spot} inert={full} />
       <div id="tools" inert={full} style={{ visibility: terminal ? "hidden" : undefined }}>
         <div className="zoom">
@@ -194,28 +205,6 @@ export default function CityShell({ className, children }: { className: string; 
           >
             <Icon name="fit" />
           </button>
-        </div>
-        <div id="dock">
-          <pre aria-hidden="true">{"$ whois dhruv\nFlutter & Unity\ndeveloper"}</pre>
-          <div>
-            <button
-              className="btn"
-              id="openterm"
-              aria-label="Open terminal"
-              onClick={() => useCity.setState({ terminal: true, inbox: false })}
-            >
-              <Icon name="prompt" />
-              Terminal
-            </button>
-            <button
-              id="mailbtn"
-              aria-label={unread ? "Inbox, new message" : "Inbox"}
-              onClick={() => useCity.setState((s) => ({ inbox: !s.inbox, unread: false }))}
-            >
-              <Icon name="mail" />
-              {unread && <i />}
-            </button>
-          </div>
         </div>
       </div>
       <FullPage city={city} target={lastFull} open={full} />
