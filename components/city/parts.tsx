@@ -53,3 +53,22 @@ export function Picture({ city, id, wide }: { city: City | null; id: string; wid
   }, [city, id, wide]);
   return <span className="picture" ref={box} aria-hidden="true" />;
 }
+
+export const Facts = ({ rows }: { rows: [string, string][] }) => (
+  <dl className="facts">
+    {rows.map(([label, value]) => (
+      <div key={label}>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+export const Points = ({ points }: { points: string[] }) => (
+  <ul className="points">
+    {points.map((point) => (
+      <li key={point}>{point}</li>
+    ))}
+  </ul>
+);

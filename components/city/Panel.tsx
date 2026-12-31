@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { site, skillCategories } from "@/data/portfolio";
-import { isSpot, placeById, PLACES, type Place, type Spot } from "@/lib/city";
-import { prefersCalm } from "@/lib/store";
+import { education, site, skillCategories } from "@/data/portfolio";
+import { placeById, PLACES, type Place, type Spot, type Target } from "@/lib/city";
 import Icon from "./icons";
-import { Go, OpenPage, Picture, type City } from "./parts";
+import { Facts, Go, OpenPage, Picture, Points, type City } from "./parts";
 
 type Props = { city: City | null; place?: Place; spot?: Spot; inert: boolean };
 
@@ -22,43 +20,38 @@ export default function Panel({ city, place, spot, inert }: Props) {
           </Go>
         )}
       </header>
-      {place?.id !== "skills" && <Cards key={`cards-${place?.id}`} city={city} place={place} spot={spot} />}
+      {!place && <Cards city={city} />}
       <div id="body" key={`body-${here?.id}`}>
-        {!place ? <Home /> : spot ? <SpotDetails spot={spot} /> : <PlaceDetails place={place} />}
+        {!place ? (
+          <Home />
+        ) : spot ? (
+          <SpotDetails place={place} spot={spot} />
+        ) : (
+          <PlaceDetails city={city} place={place} />
+        )}
         {place?.id === "skills" && <Skills place={place} spot={spot} />}
       </div>
     </section>
   );
 }
 
-function Cards({ city, place, spot }: Omit<Props, "inert">) {
-  const rail = useRef<HTMLDivElement>(null);
-  // Bring the picked card to the front.
-  useEffect(() => {
-    const card = rail.current?.querySelector<HTMLElement>(".on");
-    if (card)
-      rail.current!.scrollTo({ left: card.offsetLeft - 26, behavior: prefersCalm() ? "auto" : "smooth" });
-  }, [spot]);
-  return (
-    <div id="rail" ref={rail} data-inside={place ? "" : undefined}>
-      {(place?.spots ?? PLACES).map((target) => (
-        <Go
-          key={target.id}
-          to={target}
-          prefetch={false}
-          className={`place-card ${target === spot ? "on" : ""}`}
-          aria-current={target === spot || undefined}
-          onPointerEnter={(e) => e.pointerType === "mouse" && city?.hover(target.id)}
-          onPointerLeave={() => city?.hover(null)}
-        >
-          <Picture city={city} id={target.id} />
-          <b>{target.name}</b>
-          <small>{isSpot(target) ? target.sub : target.title}</small>
-        </Go>
-      ))}
-    </div>
-  );
-}
+const Cards = ({ city }: { city: City | null }) => (
+  <div id="rail">
+    {PLACES.map((place) => (
+      <Go key={place.id} to={place} prefetch={false} className="place-card" {...pointAt(city, place)}>
+        <Picture city={city} id={place.id} />
+        <b>{place.name}</b>
+        <small>{place.title}</small>
+      </Go>
+    ))}
+  </div>
+);
+
+/** Lights up a landmark or a light on the map while the pointer is on its link. */
+const pointAt = (city: City | null, target: Target) => ({
+  onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && city?.hover(target.id),
+  onPointerLeave: () => city?.hover(null),
+});
 
 const Home = () => (
   <>
@@ -78,63 +71,125 @@ const Home = () => (
   </>
 );
 
-function PlaceDetails({ place }: { place: Place }) {
-  if (place.id === "skills")
-    return (
-      <>
-        <h1>{place.title}</h1>
-        <p className="lead">{place.text}</p>
-      </>
-    );
+function PlaceDetails({ city, place }: { city: City | null; place: Place }) {
   return (
     <>
-      <p className="lead">{place.text}</p>
-      <hr />
-      <h1 className="push">{place.title}</h1>
-      {place.id === "contact" && (
-        <div className="links">
-          {place.spots.map((spot) => (
-            <a key={spot.id} href={spot.link} {...external(spot.link!)}>
-              <span>{spot.link!.startsWith("http") ? spot.name : spot.text}</span>
-              <Icon name="out" />
-            </a>
-          ))}
-        </div>
-      )}
+      <div className="intro">
+        <h1>{place.title}</h1>
+        <p className="lead">{place.text}</p>
+      </div>
       {place.page && (
         <div className="row">
           <OpenPage target={place} />
         </div>
       )}
-    </>
-  );
-}
-
-function SpotDetails({ spot }: { spot: Spot }) {
-  return (
-    <>
-      <h1>{spot.name}</h1>
-      <p className="lead">{spot.text}</p>
-      {spot.project && (
-        <ul className="chips">
-          {spot.project.techStack.map((tech) => (
-            <li key={tech}>
-              <span>{tech}</span>
+      {place.id === "contact" && (
+        <ul className="entries">
+          {place.spots.map((spot) => (
+            <li key={spot.id}>
+              <a href={spot.link} {...external(spot.link!)} {...pointAt(city, spot)}>
+                <b>{spot.name}</b>
+                <span>{spot.sub}</span>
+                <Icon name="out" />
+              </a>
             </li>
           ))}
         </ul>
       )}
-      {spot.link && (
-        <div className="row push">
-          <a className="btn" href={spot.link} {...external(spot.link)}>
-            {{ email: "Send an email", phone: "Call" }[spot.id] ?? `Open ${spot.name}`}
-          </a>
+      {place.id === "projects" &&
+        ["Unity", "Flutter"].map((kind) => (
+          <div className="group" key={kind}>
+            <h2>{kind === "Unity" ? "Unity games" : "Flutter apps"}</h2>
+            <Entries city={city} spots={place.spots.filter((s) => s.sub === kind)} />
+          </div>
+        ))}
+      {["about", "experience", "education", "achievements"].includes(place.id) && (
+        <Entries city={city} spots={place.spots} label />
+      )}
+    </>
+  );
+}
+
+/** Everything on a landmark as a list. Each row opens its light. */
+const Entries = ({ city, spots, label }: { city: City | null; spots: Spot[]; label?: boolean }) => (
+  <ul className="entries">
+    {spots.map((spot) => (
+      <li key={spot.id}>
+        <Go to={spot} prefetch={false} {...pointAt(city, spot)}>
+          {label && <small>{spot.sub}</small>}
+          <b>{spot.name}</b>
+          <span>{spot.text}</span>
+          <Icon name="next" />
+        </Go>
+      </li>
+    ))}
+  </ul>
+);
+
+function SpotDetails({ place, spot }: { place: Place; spot: Spot }) {
+  const { project, job } = spot;
+  const school = place.id === "education" && education.find((e) => e.shortName === spot.name);
+  const at = place.spots.indexOf(spot);
+  const around = (step: number) => place.spots[(at + step + place.spots.length) % place.spots.length];
+  return (
+    <>
+      <div className="intro">
+        <small>{spot.sub}</small>
+        <h1>{spot.name}</h1>
+        {!school && spot.text !== spot.sub && <p className="lead">{job ? job.summary : spot.text}</p>}
+      </div>
+      {(spot.page || spot.link) && (
+        <div className="row">
+          {spot.page && <OpenPage target={spot} />}
+          {spot.link && (
+            <a className="btn" href={spot.link} {...external(spot.link)}>
+              {{ email: "Send an email", phone: "Call" }[spot.id] ?? `Open ${spot.name}`}
+            </a>
+          )}
         </div>
       )}
-      {spot.page && (
-        <div className="row push">
-          <OpenPage target={spot} />
-        </div>
+      {project && (
+        <Facts
+          rows={[
+            ["Type", project.category === "Unity" ? "Game" : "App"],
+            ["Built with", project.techStack.join(", ")],
+          ]}
+        />
+      )}
+      {job && (
+        <>
+          <Facts
+            rows={[
+              ["Role", job.role],
+              ["Company", job.organization],
+            ]}
+          />
+          <div className="group">
+            <h2>What I did</h2>
+            <Points points={job.points} />
+          </div>
+        </>
+      )}
+      {school && (
+        <Facts
+          rows={[
+            ["Degree", school.degree],
+            ["College", school.institute],
+          ]}
+        />
+      )}
+      {place.id !== "skills" && (
+        <nav className="pager push" aria-label={`More in ${place.name}`}>
+          <Go to={around(-1)} prefetch={false} aria-label={`Previous: ${around(-1).name}`}>
+            <Icon name="back" />
+          </Go>
+          <span>
+            {at + 1} of {place.spots.length}
+          </span>
+          <Go to={around(1)} prefetch={false} aria-label={`Next: ${around(1).name}`}>
+            <Icon name="next" />
+          </Go>
+        </nav>
       )}
     </>
   );

@@ -408,7 +408,6 @@ export function buildWorld(places, { lite, coarse }) {
         core = new T.Mesh(bead, new T.MeshBasicMaterial({ color: lin("#dfe8ff").multiplyScalar(1.8) })),
         ring = new T.Mesh(halo, core.material);
       m.add(core, ring);
-      core.userData = { p, t };
       s.add(m);
       return {
         m,
@@ -470,7 +469,7 @@ export function buildWorld(places, { lite, coarse }) {
     lamp,
     ray: new T.Raycaster(),
     gold: lin("#ff8a2e").multiplyScalar(1.7),
-    cool: lin("#dfe8ff").multiplyScalar(1.8),
+    cool: lin("#dfe8ff").multiplyScalar(1.25),
     meshes: Object.values(towers).flatMap((t) => t.g.children),
     size(w, h, k) {
       if (w == buffer[0] && h == buffer[1] && k == buffer[2]) return;

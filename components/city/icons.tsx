@@ -1,5 +1,6 @@
 const PATHS = {
   back: "M15 5l-7 7 7 7",
+  next: "M9 5l7 7-7 7",
   out: "M7 17L17 7M9 7h8v8",
   lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3",
   plus: "M12 5v14M5 12h14",

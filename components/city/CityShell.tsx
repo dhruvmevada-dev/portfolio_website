@@ -85,6 +85,7 @@ export default function CityShell({ className, children }: { className: string; 
           lite,
           events: {
             pick: (id: string) => go(targetById(id) ?? null),
+            leave: () => go(null),
             // Out of graphics memory: start again with lighter effects, and give up if that fails too.
             lost: () => {
               stop();
@@ -112,7 +113,6 @@ export default function CityShell({ className, children }: { className: string; 
 
   useEffect(() => city?.show(here?.id ?? null), [city, here]);
   useEffect(() => city?.setReading(full), [city, full]);
-  useEffect(() => city?.setTyping(terminal), [city, terminal]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -175,7 +175,9 @@ export default function CityShell({ className, children }: { className: string; 
         <button
           className="btn"
           id="openterm"
-          onClick={() => useCity.setState({ terminal: true, inbox: false })}
+          aria-expanded={terminal}
+          aria-controls="term"
+          onClick={() => useCity.setState({ terminal: !terminal, inbox: false })}
         >
           <Icon name="prompt" />
           Terminal
@@ -183,14 +185,14 @@ export default function CityShell({ className, children }: { className: string; 
         <button
           id="mailbtn"
           aria-label={unread ? "Inbox, new message" : "Inbox"}
-          onClick={() => useCity.setState((s) => ({ inbox: !s.inbox, unread: false }))}
+          onClick={() => useCity.setState((s) => ({ inbox: !s.inbox, unread: false, terminal: false }))}
         >
           <Icon name="mail" />
           {unread && <i />}
         </button>
       </div>
       <Panel city={city} place={place} spot={spot} inert={full} />
-      <div id="tools" inert={full} style={{ visibility: terminal ? "hidden" : undefined }}>
+      <div id="tools" inert={full}>
         <div className="zoom">
           <button aria-label="Zoom in" onClick={() => city?.zoom(0.72)}>
             <Icon name="plus" />

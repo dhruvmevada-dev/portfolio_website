@@ -10,7 +10,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
  * The 3D map: camera, movement, landmarks that open and the name tags that follow them.
  * The tags are ordinary links in the page, marked with data-pin. This only moves them.
  *
- * events: pick(id), hover(id or null), lost()
+ * events: pick(id), leave() when the visitor zooms out of a landmark, lost()
  */
 export function createCity({ host, places, calm, lite, events }) {
   const coarse = matchMedia("(pointer: coarse)").matches;
@@ -46,7 +46,6 @@ export function createCity({ host, places, calm, lite, events }) {
   let hovered = null;
   let leaving;
   let reading = false;
-  let typing = false;
   let dirty = true;
   let flight = null;
   let glide = null;
@@ -98,6 +97,10 @@ export function createCity({ host, places, calm, lite, events }) {
       }
       w.top = top * w.g.scale.y;
       w.open = w.list[0].e;
+      // Seen from closer than usual the lights shrink, so on screen they keep the same size.
+      const [x, z] = p.at;
+      const away = Math.hypot(cam.position.x - x, cam.position.z - z, cam.position.y - w.h1 / 2);
+      const size = Math.min(1, away / viewOf(all[id]).d);
 
       // The lights and their names appear once the landmark is open.
       for (const n of w.lights) {
@@ -110,7 +113,7 @@ export function createCity({ host, places, calm, lite, events }) {
         if (!n.m.visible) continue;
         n.f.m.updateWorldMatrix(true, false);
         n.m.position.copy(n.off).applyMatrix4(n.f.m.matrixWorld);
-        n.m.scale.setScalar(e * (1 + n.s * 0.5));
+        n.m.scale.setScalar(e * size * (1 + n.s * 0.5));
         n.ring.quaternion.copy(cam.quaternion);
         n.core.material.color.lerpColors(world.cool, world.gold, n.s);
       }
@@ -166,16 +169,11 @@ export function createCity({ host, places, calm, lite, events }) {
     world.scene.fog.near = v.d * 0.9;
     world.scene.fog.far = v.d * 1.3 + 190;
   }
-  /** Moves the picture aside while the terminal covers the corner. */
-  const aimMap = () => {
-    if (typing && W > 500) cam.setViewOffset(W, H, W * 0.14, H * 0.1, W, H);
-    aim(view, W / H);
-  };
 
   /* ---------- pictures for the cards and the full pages ---------- */
 
   const shots = {};
-  /** A still of a landmark or one of its lights, without disturbing what is on screen. */
+  /** A still of a landmark, small and closed or large and open, without disturbing what is on screen. */
   function shot(id, w, h) {
     const key = `${id}-${w}`;
     if (shots[key]) return shots[key];
@@ -183,7 +181,6 @@ export function createCity({ host, places, calm, lite, events }) {
     const tower = towers[t.place.id];
     const [x, z] = t.at;
     const big = w > 500;
-    const n = t.light;
 
     const parts = Object.values(towers).flatMap((o) => [...o.list, ...o.lights]);
     const kept = parts.map((o) => [o.e, o.v, o.s]);
@@ -193,20 +190,11 @@ export function createCity({ host, places, calm, lite, events }) {
     aim(
       big
         ? { x, z, y: tower.h1 * 0.5, d: (tower.h1 + 4) / (2 * HALF), yaw: 0.25, tilt: 0.17 }
-        : n
-          ? {
-              x: n.rest.x - n.k * 0.6,
-              z: n.rest.z,
-              y: n.rest.y,
-              d: 11,
-              yaw: n.k * (0.28 + 0.07 * (n.i % 5)),
-              tilt: 0.16,
-            }
-          : { x, z, y: tower.h0 * 0.5, d: (tower.h0 + 4) / (2 * HALF), yaw: 0.2, tilt: 0.2 },
+        : { x, z, y: tower.h0 * 0.5, d: (tower.h0 + 4) / (2 * HALF), yaw: 0.2, tilt: 0.2 },
       w / h,
     );
-    pose(0, n || big ? t : {});
-    for (const o of tower.lights) if (o !== n || big) o.m.visible = false;
+    pose(0, big ? t : {});
+    for (const o of tower.lights) o.m.visible = false;
     const infront = big ? places.filter((p) => p.at[1] > t.at[1]).map((p) => towers[p.id].g) : [];
     for (const g of infront) g.visible = false;
     world.size(w, h, 1);
@@ -245,15 +233,22 @@ export function createCity({ host, places, calm, lite, events }) {
 
   const show = (el, visible) => (el.style.visibility = visible ? "visible" : "hidden");
 
-  /** Names stand in two straight columns beside the landmark, each joined to its light by a line. */
-  function placeColumns(place) {
+  /**
+   * Names stand in two straight columns beside the landmark, each joined to its light by a line.
+   * Closer in, or off to a side, the lines would cross the picture. There each name sits beside its light.
+   */
+  function placeNames(place) {
     const w = towers[place.id];
     const big = W > 500;
     const gap = big ? 48 : 31;
     const top = big ? 96 : 78;
     const end = big ? H - 196 : H - 80;
     const pad = big ? 18 : 8;
-    const quiet = big && typing ? 0 : 1;
+    const aside = Math.hypot(view.x - place.at[0], view.z - place.at[1]);
+    const far = smooth(0.66, 0.86, view.d / viewOf(all[place.id]).d) * (1 - smooth(7, 12, aside));
+    const close = far < 0.5;
+    const quiet = flight && aside > 12 ? 0 : Math.abs(far * 2 - 1);
+    if (close) return placeBeside(w, quiet);
     v3.set(place.at[0], w.h1 / 2, place.at[1]).project(cam);
     const cx = ((v3.x + 1) / 2) * W;
     const away = Math.hypot(cam.position.x - place.at[0], cam.position.z - place.at[1]);
@@ -301,12 +296,44 @@ export function createCity({ host, places, calm, lite, events }) {
     }
   }
 
+  function placeBeside(w, quiet) {
+    const big = W > 500;
+    const tall = big ? 38 : 28;
+    const taken = [];
+    // The picked and the pointed-at light get their place first.
+    const rank = (n) => (n.t.id === hovered?.id ? 0 : n === here.light ? 1 : 2);
+    for (const n of [...w.lights].sort((a, b) => rank(a) - rank(b))) {
+      const entry = all[n.t.id].entry;
+      const { tag, line } = entry;
+      entry.width ||= tag.firstElementChild.offsetWidth;
+      v3.copy(n.m.position).project(cam);
+      const x = ((v3.x + 1) / 2) * W;
+      const y = ((1 - v3.y) / 2) * H;
+      const tx = x + n.k * (big ? 20 : 13);
+      const left = n.k < 0 ? tx - entry.width : tx;
+      const right = left + entry.width;
+      // Whole names only, and none under the buttons in the corners
+      const covered = right > W - (big ? 215 : 205) && y < 100;
+      const inCorner = right > W - 76 && y > H - (big ? 175 : 85);
+      const seen = v3.z < 1 && left > 4 && right < W - 4 && y > 16 && y < H - 16 && !covered && !inCorner;
+      const free = !taken.some(
+        (o) => left < o.left + o.width + 6 && o.left < left + entry.width + 6 && Math.abs(y - o.y) < tall,
+      );
+      const e = seen && free ? clamp(n.e, 0, 1) * quiet : 0;
+      if (seen && free) taken.push({ left, width: entry.width, y });
+      show(tag, e > 0.05);
+      tag.style.opacity = e;
+      tag.style.transform = `translate(${Math.round(tx)}px,${Math.round(y)}px)`;
+      line.style.opacity = 0;
+    }
+  }
+
   function draw(dt = 0) {
     world.size(W, H, Math.min(devicePixelRatio || 1, scale));
     pose(dt);
-    aimMap();
+    aim(view, W / H);
     world.paint();
-    const inside = view.d < 100 * reach() ? here?.place : null;
+    const inside = here && view.d < edge() ? here.place : null;
     for (const { t, tag, line } of tags) {
       if (t.light) {
         if (inside === t.place) continue;
@@ -317,11 +344,12 @@ export function createCity({ host, places, calm, lite, events }) {
       v3.set(t.at[0], towers[t.id].top + 1, t.at[1]).project(cam);
       const x = ((v3.x + 1) / 2) * W;
       const y = ((1 - v3.y) / 2) * H;
-      show(tag, !inside && v3.z < 1 && x > -60 && x < W + 60 && y > (W > 500 ? 132 : 102) && y < H + 50);
+      // Below the edge of the map, and clear of the buttons in the corner
+      const top = x > W - 290 ? (W > 500 ? 146 : 126) : 72;
+      show(tag, !inside && v3.z < 1 && x > -60 && x < W + 60 && y > top && y < H + 50);
       tag.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
     }
-    if (inside) placeColumns(inside);
-    cam.clearViewOffset();
+    if (inside) placeNames(inside);
   }
 
   /* ---------- the loop ---------- */
@@ -403,6 +431,14 @@ export function createCity({ host, places, calm, lite, events }) {
     return { x, z, y: tower.h1 * 0.5 + 0.9, d, yaw: places.indexOf(t.place) % 2 ? -0.06 : 0.06 };
   }
 
+  /** How far out the visitor counts as back on the whole map: most of the way, not all of it. */
+  const edge = () => Math.max(0.8 * wide().d, here ? viewOf(all[here.place.id]).d * 1.3 : 0);
+  function leaveIfOut(d) {
+    if (!here || d < edge()) return;
+    here = null;
+    events.leave();
+  }
+
   function keepInside() {
     view.x = clamp(view.x, -76, 82);
     view.z = clamp(view.z, -92, 56);
@@ -423,11 +459,13 @@ export function createCity({ host, places, calm, lite, events }) {
     flight = null;
     view.d *= factor;
     keepInside();
+    leaveIfOut(view.d);
   }
   function zoomTo(factor) {
     const d = clamp((flight ? flight.b.d : view.d) * factor, 14, 165 * reach());
     flight = null;
     fly({ ...view, d });
+    leaveIfOut(d);
   }
 
   /* ---------- drag, pinch, wheel, keys ---------- */
@@ -506,15 +544,41 @@ export function createCity({ host, places, calm, lite, events }) {
   /** What is under the pointer: a light, a landmark, or the ground around one. */
   function pick(e) {
     const box = host.getBoundingClientRect();
-    aimMap();
+    aim(view, W / H);
     world.ray.setFromCamera(
       { x: ((e.clientX - box.left) / W) * 2 - 1, y: 1 - ((e.clientY - box.top) / H) * 2 },
       cam,
     );
-    const lights = here ? towers[here.place.id].lights.filter((n) => n.m.visible).map((n) => n.core) : [];
-    const hit = world.ray.intersectObjects(lights)[0] ?? world.ray.intersectObjects(world.meshes)[0];
-    cam.clearViewOffset();
-    if (hit) return all[(hit.object.userData.t ?? hit.object.userData.p).id];
+    // The lights are small, so anywhere near one counts.
+    let nearest = 18;
+    let light = null;
+    for (const n of here ? towers[here.place.id].lights : []) {
+      if (!n.m.visible) continue;
+      v3.copy(n.m.position).project(cam);
+      const away = Math.hypot(
+        ((v3.x + 1) / 2) * W - (e.clientX - box.left),
+        ((1 - v3.y) / 2) * H - (e.clientY - box.top),
+      );
+      if (v3.z < 1 && away < nearest) [nearest, light] = [away, n];
+    }
+    if (light) return all[light.t.id];
+    const hit = world.ray.intersectObjects(world.meshes)[0];
+    if (hit) return all[hit.object.userData.p.id];
+    // Between the floating pieces of a landmark there is only air, but it still belongs to the landmark.
+    const px = e.clientX - box.left;
+    const py = e.clientY - box.top;
+    const around = [...places]
+      .sort((a, b) => b.at[1] - a.at[1])
+      .find((p) => {
+        v3.set(p.at[0], 0, p.at[1]).project(cam);
+        const x = ((v3.x + 1) / 2) * W;
+        const foot = ((1 - v3.y) / 2) * H;
+        if (v3.z >= 1) return false;
+        v3.set(p.at[0], towers[p.id].top, p.at[1]).project(cam);
+        const head = ((1 - v3.y) / 2) * H;
+        return py > head && py < foot && Math.abs(px - x) < (foot - head) * 0.3;
+      });
+    if (around && around !== here?.place) return all[around.id];
     const { origin, direction } = world.ray.ray;
     if (direction.y >= 0) return null;
     const k = -origin.y / direction.y;
@@ -537,7 +601,8 @@ export function createCity({ host, places, calm, lite, events }) {
     if (e.target !== canvas || went > 5) return;
     const t = pick(e);
     hover(null);
-    if (t) events.pick(t.id);
+    if (t && t === here) fly(viewOf(here));
+    else if (t) events.pick(t.id);
   });
   for (const { t, tag } of tags) {
     if (!tag) continue;
@@ -589,10 +654,6 @@ export function createCity({ host, places, calm, lite, events }) {
     recentre: () => fly(viewOf(here)),
     setReading(value) {
       reading = value;
-      dirty = true;
-    },
-    setTyping(value) {
-      typing = value;
       dirty = true;
     },
     /** For automated checks in development. */

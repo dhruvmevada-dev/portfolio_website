@@ -38,6 +38,9 @@ export default function Terminal({ here, go, onHome }: Props) {
   // No suggestions after Escape, or while the arrow keys walk through earlier commands
   const [quiet, setQuiet] = useState(false);
   const [big, setBig] = useState(false);
+  /** How far the window was dragged from its place under the button */
+  const [moved, setMoved] = useState([0, 0]);
+  const grip = useRef<{ x: number; y: number; from: number[]; box: DOMRect } | null>(null);
   const slashes = useCity((s) => s.slashes);
   const [seen, setSeen] = useState(slashes);
   if (slashes !== seen) {
@@ -222,9 +225,32 @@ export default function Terminal({ here, go, onHome }: Props) {
     }
   }
 
+  function onGrab(e: React.PointerEvent<HTMLElement>) {
+    if (big || e.button || (e.target as HTMLElement).closest("button")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const box = e.currentTarget.parentElement!.getBoundingClientRect();
+    grip.current = { x: e.clientX, y: e.clientY, from: moved, box };
+  }
+  function onDrag(e: React.PointerEvent) {
+    if (!grip.current) return;
+    const { x, y, from, box } = grip.current;
+    // The window stays on the screen.
+    const dx = Math.max(-box.left, Math.min(innerWidth - box.right, e.clientX - x));
+    const dy = Math.max(-box.top, Math.min(innerHeight - box.bottom, e.clientY - y));
+    setMoved([from[0] + dx, from[1] + dy]);
+  }
+  const onDrop = () => (grip.current = null);
+
   return (
-    <section id="term" className={big ? "big" : ""} role="dialog" aria-label="Terminal" hidden={!open}>
-      <header>
+    <section
+      id="term"
+      className={`${big ? "big" : ""} ${open ? "open" : ""}`}
+      style={big ? undefined : { translate: `${moved[0]}px ${moved[1]}px` }}
+      role="dialog"
+      aria-label="Terminal"
+      inert={!open}
+    >
+      <header onPointerDown={onGrab} onPointerMove={onDrag} onPointerUp={onDrop} onPointerCancel={onDrop}>
         <button
           className="light"
           style={{ "--c": "#e8695c" } as React.CSSProperties}
@@ -233,6 +259,7 @@ export default function Terminal({ here, go, onHome }: Props) {
             close();
             setLines(INTRO);
             setBig(false);
+            setMoved([0, 0]);
           }}
         />
         <button

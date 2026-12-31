@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { achievements, projects, site, testimonials } from "@/data/portfolio";
 import { isSpot, placeById, type Spot, type Target } from "@/lib/city";
 import Icon from "./icons";
-import { Go, Picture, type City } from "./parts";
+import { Facts, Go, Picture, Points, type City } from "./parts";
 
 type Props = { city: City | null; target: Target | null; open: boolean };
 
@@ -44,25 +44,6 @@ export default function FullPage({ city, target, open }: Props) {
     </section>
   );
 }
-
-const Facts = ({ rows }: { rows: [string, string][] }) => (
-  <dl>
-    {rows.map(([label, value]) => (
-      <div key={label}>
-        <dt>{label}</dt>
-        <dd>{value}</dd>
-      </div>
-    ))}
-  </dl>
-);
-
-const Points = ({ points }: { points: string[] }) => (
-  <ul className="points">
-    {points.map((point) => (
-      <li key={point}>{point}</li>
-    ))}
-  </ul>
-);
 
 const About = () => (
   <>
